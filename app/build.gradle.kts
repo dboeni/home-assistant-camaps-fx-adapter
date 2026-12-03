@@ -12,8 +12,8 @@ android {
         applicationId = "com.faltenreich.camaps"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.5.0"
+        versionCode = 8
+        versionName = "2.5.1"
     }
 
     // Fixed signing key for CI builds, so that a new APK can be installed as update over an older one.

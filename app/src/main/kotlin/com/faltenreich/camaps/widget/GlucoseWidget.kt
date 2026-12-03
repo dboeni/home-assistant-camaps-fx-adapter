@@ -67,7 +67,8 @@ class GlucoseWidget(context: Context) {
 
         views.setTextViewText(R.id.widget_value, formatValue(value, unit))
         if (trend != null) {
-            views.setTextViewText(R.id.widget_trend, trend)
+            // Variation selector forces text presentation, otherwise ↗ and ↘ are drawn as emoji
+            views.setTextViewText(R.id.widget_trend, trend + TEXT_PRESENTATION_SELECTOR)
             views.setViewVisibility(R.id.widget_trend, View.VISIBLE)
         } else {
             views.setViewVisibility(R.id.widget_trend, View.GONE)
@@ -106,6 +107,7 @@ class GlucoseWidget(context: Context) {
 
     companion object {
 
+        private const val TEXT_PRESENTATION_SELECTOR = "\uFE0E"
         private const val PREFERENCES_NAME = "glucose_widget"
         private const val KEY_VALUE = "value"
         private const val KEY_UNIT = "unit"
