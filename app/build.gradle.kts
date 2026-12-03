@@ -12,11 +12,28 @@ android {
         applicationId = "com.faltenreich.camaps"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.1.0"
+    }
+
+    // Fixed signing key for CI builds, so that a new APK can be installed as update over an older one.
+    // Without it, every CI run signs with a fresh random debug key and Android rejects the update.
+    val ciKeystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
+    signingConfigs {
+        if (ciKeystorePath != null) {
+            create("ci") {
+                storeFile = file(ciKeystorePath)
+                storePassword = System.getenv("SIGNING_KEYSTORE_PASSWORD") ?: "camaps-adapter"
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "camaps-adapter"
+                keyPassword = System.getenv("SIGNING_KEYSTORE_PASSWORD") ?: "camaps-adapter"
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfigs.findByName("ci")?.let { signingConfig = it }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

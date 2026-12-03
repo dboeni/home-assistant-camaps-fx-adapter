@@ -1,5 +1,6 @@
 package com.faltenreich.camaps.screen.dashboard.log
 
+import com.faltenreich.camaps.BuildConfig
 import com.faltenreich.camaps.service.MainServiceState
 import com.faltenreich.camaps.service.camaps.CamApsFxEvent
 import com.faltenreich.camaps.service.homeassistant.HomeAssistantState
@@ -37,7 +38,7 @@ object LogEntryFactory {
             is MainServiceState.Connected -> LogEntry(
                 dateTime = dateTime,
                 source = source,
-                message = "Service connected",
+                message = "Service connected (v${BuildConfig.VERSION_NAME})",
             )
         }
     }
