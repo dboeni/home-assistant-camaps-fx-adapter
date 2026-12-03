@@ -194,7 +194,15 @@ class HomeAssistantController(
             return
         }
 
-        if (lastSentState == state) {
+        // Compared field by field, since diagnostics (bitmaps) are irrelevant for Home Assistant
+        val previous = lastSentState
+        if (
+            previous != null &&
+            previous.value == value &&
+            previous.unitOfMeasurement == unitOfMeasurement &&
+            previous.trend == trend &&
+            previous.trendSource == trendSource
+        ) {
             Log.d(TAG, "Sensor state has not changed, skipping update: $value $unitOfMeasurement")
             return
         }

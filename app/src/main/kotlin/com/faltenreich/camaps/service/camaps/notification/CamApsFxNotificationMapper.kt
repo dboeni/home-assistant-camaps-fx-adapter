@@ -3,6 +3,11 @@ package com.faltenreich.camaps.service.camaps.notification
 import android.app.Notification
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import android.widget.RemoteViews
@@ -13,6 +18,8 @@ import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
 
 class CamApsFxNotificationMapper(private val context: Context) {
+
+    private var lastDiagnosticImageLabels: List<String>? = null
 
     @Suppress("Deprecation")
     private val Notification.remoteViews: RemoteViews?
@@ -43,12 +50,14 @@ class CamApsFxNotificationMapper(private val context: Context) {
 
         return when {
             value != null && unitOfMeasurement != null -> {
-                val (trend, trendSource) = getTrend(packageName, remoteViewActions)
+                val resources = getResources(packageName)
+                val trendResult = getTrend(resources, remoteViewActions)
                 CamApsFxEvent.BloodSugar(
                     value = value,
                     unitOfMeasurement = unitOfMeasurement,
-                    trend = trend,
-                    trendSource = trendSource,
+                    trend = trendResult?.first,
+                    trendSource = trendResult?.second,
+                    diagnostics = if (trendResult == null) getChangedDiagnostics(resources, remoteViewActions) else null,
                 )
             }
             else -> {
@@ -60,44 +69,130 @@ class CamApsFxNotificationMapper(private val context: Context) {
         }
     }
 
-    /**
-     * Derives the trend arrow from the notification.
-     * CamAPS FX may render it either as text (e.g. "↗") or as image resource (e.g. "ic_arrow_up_45"),
-     * so both are checked. Returns the trend (if recognized) and the raw source it was derived from.
-     */
-    private fun getTrend(
-        packageName: String,
-        actions: List<RemoteViewAction>,
-    ): Pair<CamApsFxTrend?, String?> {
-        actions.filter { it.methodName == "setText" }
-            .mapNotNull { it.value?.toString() }
-            .firstNotNullOfOrNull { text -> CamApsFxTrend.fromArrowText(text)?.let { it to text } }
-            ?.let { return it }
-
-        val resources = try {
+    private fun getResources(packageName: String): Resources? {
+        return try {
             context.packageManager.getResourcesForApplication(packageName)
         } catch (exception: Exception) {
             Log.w(TAG, "Could not access resources of $packageName", exception)
             null
         }
-        val imageResourceNames = actions
-            .filter { it.methodName in IMAGE_RESOURCE_METHOD_NAMES }
-            .mapNotNull { action ->
-                val resourceId = action.value as? Int ?: return@mapNotNull null
-                resources?.getEntryNameOrNull(resourceId) ?: "0x${Integer.toHexString(resourceId)}"
-            }
-        imageResourceNames
-            .firstNotNullOfOrNull { name -> CamApsFxTrend.fromResourceName(name)?.let { it to name } }
+    }
+
+    /**
+     * Derives the trend arrow from the notification. CamAPS FX may expose it as
+     * arrow text (e.g. "↗"), as accessibility description (e.g. "rising") or
+     * as image resource with a meaningful name (e.g. "ic_arrow_up_45"), so all of them are checked.
+     *
+     * @return the trend and the raw source it was derived from, or null if not recognized
+     */
+    private fun getTrend(
+        resources: Resources?,
+        actions: List<RemoteViewAction>,
+    ): Pair<CamApsFxTrend, String>? {
+        actions.filter { it.methodName == "setText" }
+            .mapNotNull { it.value?.toString() }
+            .firstNotNullOfOrNull { text -> CamApsFxTrend.fromArrowText(text)?.let { it to text } }
             ?.let { return it }
 
-        // Unrecognized: keep the raw image names so the mapping can be extended later
-        return null to imageResourceNames.joinToString().takeIf(String::isNotBlank)
+        actions.filter { it.methodName == "setContentDescription" }
+            .mapNotNull { it.value?.toString() }
+            .firstNotNullOfOrNull { text -> CamApsFxTrend.fromDescription(text)?.let { it to text } }
+            ?.let { return it }
+
+        return actions
+            .filter { it.methodName in IMAGE_RESOURCE_METHOD_NAMES }
+            .mapNotNull { action -> (action.value as? Int)?.let { resources?.getEntryNameOrNull(it) } }
+            .firstNotNullOfOrNull { name -> CamApsFxTrend.fromResourceName(name)?.let { it to name } }
+    }
+
+    /** Returns diagnostics only if the images differ from the last time, to keep the log readable. */
+    private fun getChangedDiagnostics(
+        resources: Resources?,
+        actions: List<RemoteViewAction>,
+    ): CamApsFxEvent.Diagnostics? {
+        val diagnostics = getDiagnostics(resources, actions)
+        val imageLabels = diagnostics.images.map { it.label }
+        if (imageLabels == lastDiagnosticImageLabels) return null
+        lastDiagnosticImageLabels = imageLabels
+        return diagnostics
+    }
+
+    private fun getDiagnostics(
+        resources: Resources?,
+        actions: List<RemoteViewAction>,
+    ): CamApsFxEvent.Diagnostics {
+        val images = actions.mapNotNull { action ->
+            when (val value = action.value) {
+                is Int -> if (action.methodName in IMAGE_RESOURCE_METHOD_NAMES) {
+                    CamApsFxEvent.Diagnostics.Image(
+                        label = "${action.methodName} ${describeResource(resources, value)}",
+                        bitmap = resources?.loadDrawableOrNull(value)?.toBitmapOrNull(),
+                    )
+                } else null
+                is Icon -> CamApsFxEvent.Diagnostics.Image(
+                    label = "${action.methodName} Icon",
+                    bitmap = try { value.loadDrawable(context)?.toBitmapOrNull() } catch (_: Exception) { null },
+                )
+                is Bitmap -> CamApsFxEvent.Diagnostics.Image(
+                    label = "${action.methodName} Bitmap",
+                    bitmap = value,
+                )
+                else -> null
+            }
+        }
+        return CamApsFxEvent.Diagnostics(
+            actions = actions.map { action ->
+                val value = action.value
+                val description = if (value is Int && action.methodName in IMAGE_RESOURCE_METHOD_NAMES) {
+                    describeResource(resources, value)
+                } else {
+                    value.toString()
+                }
+                "${action.methodName}: $description"
+            },
+            images = images,
+        )
+    }
+
+    private fun describeResource(resources: Resources?, resourceId: Int): String {
+        val hex = "0x${Integer.toHexString(resourceId)}"
+        val name = try {
+            resources?.let { "${it.getResourceTypeName(resourceId)}/${it.getResourceEntryName(resourceId)}" }
+        } catch (_: Resources.NotFoundException) {
+            null
+        }
+        return if (name != null) "$name ($hex)" else hex
     }
 
     private fun Resources.getEntryNameOrNull(resourceId: Int): String? {
         return try {
             getResourceEntryName(resourceId)
         } catch (_: Resources.NotFoundException) {
+            null
+        }
+    }
+
+    private fun Resources.loadDrawableOrNull(resourceId: Int): Drawable? {
+        return try {
+            getDrawable(resourceId, null)
+        } catch (exception: Exception) {
+            Log.w(TAG, "Could not load drawable 0x${Integer.toHexString(resourceId)}", exception)
+            null
+        }
+    }
+
+    private fun Drawable.toBitmapOrNull(): Bitmap? {
+        if (this is BitmapDrawable && bitmap != null) return bitmap
+        return try {
+            val width = intrinsicWidth.takeIf { it > 0 } ?: DIAGNOSTIC_IMAGE_SIZE
+            val height = intrinsicHeight.takeIf { it > 0 } ?: DIAGNOSTIC_IMAGE_SIZE
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            setBounds(0, 0, width, height)
+            draw(canvas)
+            bitmap
+        } catch (exception: Exception) {
+            Log.w(TAG, "Could not render drawable", exception)
             null
         }
     }
@@ -112,6 +207,15 @@ class CamApsFxNotificationMapper(private val context: Context) {
     }
 
     private fun getRemoteViewAction(from: Any): RemoteViewAction? {
+        return try {
+            getReflectionAction(from) ?: describeOtherAction(from)
+        } catch (exception: Exception) {
+            Log.w(TAG, "Could not read action ${from::class.java.simpleName}", exception)
+            null
+        }
+    }
+
+    private fun getReflectionAction(from: Any): RemoteViewAction? {
         val memberProperties = from::class.memberProperties
 
         val methodNameProperty = memberProperties
@@ -129,10 +233,27 @@ class CamApsFxNotificationMapper(private val context: Context) {
         return RemoteViewAction(methodName, value)
     }
 
+    /** Other action types (e.g. bitmaps, tints) are kept with their fields for diagnostics only. */
+    private fun describeOtherAction(from: Any): RemoteViewAction {
+        val fields = from.javaClass.declaredFields
+            .filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }
+            .joinToString { field ->
+                val value = try {
+                    field.isAccessible = true
+                    field.get(from)
+                } catch (_: Exception) {
+                    "?"
+                }
+                "${field.name}=$value"
+            }
+        return RemoteViewAction(methodName = "<${from.javaClass.simpleName}>", value = fields)
+    }
+
     companion object {
 
         private val TAG = CamApsFxNotificationMapper::class.java.simpleName
         private val IMAGE_RESOURCE_METHOD_NAMES = setOf("setImageResource", "setBackgroundResource")
+        private const val DIAGNOSTIC_IMAGE_SIZE = 96
         private const val CAM_APS_FX_UNIT_MOLAR = "mmol/L"
         private const val CAM_APS_FX_UNIT_MASS = "mg/dL"
     }

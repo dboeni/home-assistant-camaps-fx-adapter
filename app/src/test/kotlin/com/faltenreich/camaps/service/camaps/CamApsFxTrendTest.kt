@@ -34,4 +34,17 @@ class CamApsFxTrendTest {
         assertEquals(CamApsFxTrend.FALLING_QUICKLY, CamApsFxTrend.fromResourceName("arrow_double_down"))
         assertNull(CamApsFxTrend.fromResourceName("ic_notification"))
     }
+
+    @Test
+    fun parsesDescriptions() {
+        assertEquals(CamApsFxTrend.RISING_QUICKLY, CamApsFxTrend.fromDescription("Glukose steigt schnell"))
+        assertEquals(CamApsFxTrend.RISING_SLIGHTLY, CamApsFxTrend.fromDescription("Glucose rising slowly"))
+        assertEquals(CamApsFxTrend.STEADY, CamApsFxTrend.fromDescription("Stabil"))
+        assertEquals(CamApsFxTrend.FALLING_SLIGHTLY, CamApsFxTrend.fromDescription("leicht fallend"))
+        assertEquals(CamApsFxTrend.FALLING, CamApsFxTrend.fromDescription("Glukose sinkt"))
+        assertEquals(CamApsFxTrend.FALLING_QUICKLY, CamApsFxTrend.fromDescription("Falling quickly"))
+        assertEquals(CamApsFxTrend.RISING, CamApsFxTrend.fromDescription("↑"))
+        assertNull(CamApsFxTrend.fromDescription("CamAPS FX"))
+        assertNull(CamApsFxTrend.fromDescription("Sensor glucose"))
+    }
 }

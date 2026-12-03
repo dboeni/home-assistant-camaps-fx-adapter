@@ -28,29 +28,57 @@ enum class CamApsFxTrend(val key: String, val arrow: String) {
             "⇊" to FALLING_QUICKLY, "⇓" to FALLING_QUICKLY,
         )
 
+        private val UP = setOf(
+            "up", "rise", "rises", "rising", "increase", "increasing",
+            "steigend", "steigt", "ansteigend", "aufwärts", "aufwaerts",
+        )
+        private val DOWN = setOf(
+            "down", "fall", "falls", "falling", "decrease", "decreasing", "drop", "dropping",
+            "fallend", "fällt", "faellt", "sinkend", "sinkt", "abfallend", "abwärts", "abwaerts",
+        )
+        private val FAST = setOf(
+            "double", "doubleup", "doubledown", "fast", "rapid", "rapidly", "quick", "quickly", "strong", "strongly", "2",
+            "schnell", "rasch", "stark",
+        )
+        private val SLIGHT = setOf(
+            "45", "slight", "slightly", "slow", "slowly", "diagonal", "fortyfive", "upright", "downright", "half",
+            "leicht", "langsam", "etwas",
+        )
+        private val FLAT = setOf(
+            "flat", "steady", "stable", "constant", "horizontal", "0",
+            "stabil", "gleichbleibend", "konstant", "gleich", "unverändert", "unveraendert",
+        )
+        private val RIGHT = setOf("right", "rechts")
+
         /** Parses a text consisting of a single arrow character, e.g. "↗". */
         fun fromArrowText(text: String): CamApsFxTrend? {
             return ARROWS[text.trim().removeSuffix("️")]
         }
 
-        /**
-         * Guesses the trend from the entry name of a drawable resource, e.g. "ic_trend_up_45".
-         * More specific patterns are checked first.
-         */
-        fun fromResourceName(name: String): CamApsFxTrend? {
-            val tokens = name.lowercase().split('_', '-', '.')
+        /** Guesses the trend from the entry name of a drawable resource, e.g. "ic_trend_up_45". */
+        fun fromResourceName(name: String): CamApsFxTrend? = fromWords(name)
+
+        /** Guesses the trend from an accessibility description, e.g. "Glukose steigt leicht". */
+        fun fromDescription(description: String): CamApsFxTrend? {
+            return fromArrowText(description) ?: fromWords(description)
+        }
+
+        /** More specific patterns are checked first. */
+        private fun fromWords(text: String): CamApsFxTrend? {
+            val tokens = text.lowercase()
+                .split(Regex("[^\\p{L}\\p{N}]+"))
                 .filter(String::isNotBlank)
                 .toSet()
             val joined = tokens.joinToString("_")
             // Short patterns must match a whole token to avoid false positives like "24dp"
-            fun has(vararg any: String) = any.any { it in tokens || (it.length >= 4 && joined.contains(it)) }
+            fun has(words: Set<String>) = words.any { it in tokens || (it.length >= 4 && joined.contains(it)) }
 
-            val up = has("up", "rise", "rising", "increase", "increasing")
-            val down = has("down", "fall", "falling", "decrease", "decreasing", "drop", "dropping")
-            val fast = has("double", "doubleup", "doubledown", "fast", "rapid", "rapidly", "quick", "quickly", "strong", "2")
-            val slight = has("45", "slight", "slightly", "slow", "slowly", "diagonal", "fortyfive", "forty_five", "upright", "downright", "half")
-            val right = has("right")
-            val flat = has("flat", "steady", "stable", "level", "constant", "horizontal", "0") || right
+            val up = has(UP)
+            val down = has(DOWN)
+            val fast = has(FAST)
+            val slight = has(SLIGHT)
+            val right = has(RIGHT)
+            val flat = has(FLAT) || right
 
             return when {
                 up && !down && fast -> RISING_QUICKLY

@@ -53,6 +53,8 @@ object LogEntryFactory {
                 message = "Notification observed: $value $unitOfMeasurement, " +
                     "trend: ${trend?.let { "${it.arrow} ${it.key}" } ?: "unknown"}" +
                     (trendSource?.let { " ($it)" } ?: ""),
+                details = diagnostics?.actions.orEmpty(),
+                images = diagnostics?.images.orEmpty().map { LogEntry.Image(it.label, it.bitmap) },
             )
             is CamApsFxEvent.Unknown -> LogEntry(
                 dateTime = dateTime,
