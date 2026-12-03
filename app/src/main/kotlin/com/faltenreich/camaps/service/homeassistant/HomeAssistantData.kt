@@ -5,5 +5,6 @@ sealed interface HomeAssistantData {
     data class BloodSugar(
         val value: Float,
         val unitOfMeasurement: String,
+        val trend: String? = null,
     ) : HomeAssistantData
 }

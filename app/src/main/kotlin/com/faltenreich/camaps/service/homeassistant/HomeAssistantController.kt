@@ -36,7 +36,9 @@ class HomeAssistantController(
         val settings = settingsRepository.getSettings().firstOrNull()?.homeAssistant ?: return
         homeAssistantClient = HomeAssistantClient(host = settings.uri, token = settings.token)
         webhookId = settings.webhookId
-        registeredSensorUniqueIds.addAll(settings.registeredSensorUniqueIds)
+        // Sensors are (re-)registered once per session on their first reading,
+        // so that changes of their configuration are applied to already existing sensors as well
+        registeredSensorUniqueIds.clear()
 
         if (webhookId == null) {
             registerDevice()
@@ -140,7 +142,7 @@ class HomeAssistantController(
         }
     }
 
-    private suspend fun registerSensor(unit: String, state: Float) {
+    private suspend fun registerSensor(unit: String, state: Float, attributes: Map<String, String?>) {
         val webhookId = webhookId ?: run {
             log(HomeAssistantState.Error("Failed to register sensor for $unit due to missing webhook"))
             return
@@ -153,6 +155,7 @@ class HomeAssistantController(
                 name = "Blood Sugar ($unit)",
                 state = state,
                 unitOfMeasurement = unit,
+                attributes = attributes,
             )
         )
 
@@ -191,7 +194,7 @@ class HomeAssistantController(
             return
         }
 
-        if (lastSentState?.value == value) {
+        if (lastSentState == state) {
             Log.d(TAG, "Sensor state has not changed, skipping update: $value $unitOfMeasurement")
             return
         }
@@ -202,33 +205,45 @@ class HomeAssistantController(
         }
 
         val sensorUniqueId = getSensorUniqueId(unitOfMeasurement)
+        val attributes = getSensorAttributes(state)
 
-        if (sensorUniqueId in registeredSensorUniqueIds) {
-            val requestBody = HomeAssistantUpdateSensorRequestBody(
-                data = listOf(
-                    HomeAssistantUpdateSensorRequestBody.Data(
-                        uniqueId = sensorUniqueId,
-                        state = value,
-                    )
+        if (sensorUniqueId !in registeredSensorUniqueIds) {
+            registerSensor(unitOfMeasurement, value, attributes)
+            // Re-registering an existing sensor does not necessarily update its state, so update afterwards
+            if (sensorUniqueId !in registeredSensorUniqueIds) return
+        }
+
+        val requestBody = HomeAssistantUpdateSensorRequestBody(
+            data = listOf(
+                HomeAssistantUpdateSensorRequestBody.Data(
+                    uniqueId = sensorUniqueId,
+                    state = value,
+                    attributes = attributes,
                 )
             )
+        )
 
-            try {
-                homeAssistantClient.updateSensor(
-                    requestBody = requestBody,
-                    webhookId = webhookId,
-                )
-                Log.d(TAG, "Sensor updated successfully: $value $unitOfMeasurement")
-                lastUpdateTime = currentTime
-                lastSentState = state
-                log(HomeAssistantState.SensorUpdated(HomeAssistantData.BloodSugar(value, unitOfMeasurement)))
-            } catch (exception: Exception) {
-                Log.e(TAG, "Sensor could not be updated: $exception")
-                log(HomeAssistantState.Error("Failed to update sensor: $exception"))
-            }
-        } else {
-            registerSensor(unitOfMeasurement, value)
+        try {
+            homeAssistantClient.updateSensor(
+                requestBody = requestBody,
+                webhookId = webhookId,
+            )
+            Log.d(TAG, "Sensor updated successfully: $value $unitOfMeasurement")
+            lastUpdateTime = currentTime
+            lastSentState = state
+            log(HomeAssistantState.SensorUpdated(HomeAssistantData.BloodSugar(value, unitOfMeasurement, trend?.arrow)))
+        } catch (exception: Exception) {
+            Log.e(TAG, "Sensor could not be updated: $exception")
+            log(HomeAssistantState.Error("Failed to update sensor: $exception"))
         }
+    }
+
+    private fun getSensorAttributes(state: CamApsFxEvent.BloodSugar): Map<String, String?> {
+        return mapOf(
+            ATTRIBUTE_TREND to state.trend?.key,
+            ATTRIBUTE_TREND_ARROW to state.trend?.arrow,
+            ATTRIBUTE_TREND_SOURCE to state.trendSource,
+        )
     }
 
     private fun getSensorUniqueId(unit: String): String {
@@ -239,5 +254,8 @@ class HomeAssistantController(
     companion object {
 
         private val TAG = HomeAssistantController::class.java.simpleName
+        private const val ATTRIBUTE_TREND = "trend"
+        private const val ATTRIBUTE_TREND_ARROW = "trend_arrow"
+        private const val ATTRIBUTE_TREND_SOURCE = "trend_source"
     }
 }

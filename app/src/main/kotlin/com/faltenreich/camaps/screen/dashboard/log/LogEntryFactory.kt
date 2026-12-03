@@ -49,7 +49,9 @@ object LogEntryFactory {
             is CamApsFxEvent.BloodSugar -> LogEntry(
                 dateTime = dateTime,
                 source = source,
-                message = "Notification observed: $value $unitOfMeasurement",
+                message = "Notification observed: $value $unitOfMeasurement, " +
+                    "trend: ${trend?.let { "${it.arrow} ${it.key}" } ?: "unknown"}" +
+                    (trendSource?.let { " ($it)" } ?: ""),
             )
             is CamApsFxEvent.Unknown -> LogEntry(
                 dateTime = dateTime,

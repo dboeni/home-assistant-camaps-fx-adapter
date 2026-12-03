@@ -29,7 +29,7 @@ object ServiceLocator {
         )
         camApsFxController = CamApsFxController(
             appStateProvider = appStateProvider,
-            mapNotification = CamApsFxNotificationMapper(),
+            mapNotification = CamApsFxNotificationMapper(context.applicationContext),
         )
         camApsFxPackageLocator = CamApsFxPackageLocator(context)
     }

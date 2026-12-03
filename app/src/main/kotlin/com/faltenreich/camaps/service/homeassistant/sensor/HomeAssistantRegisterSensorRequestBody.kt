@@ -29,8 +29,14 @@ data class HomeAssistantRegisterSensorRequestBody(
         val unitOfMeasurement: String,
         @SerialName("state_class")
         val stateClass: String = "measurement",
+        /**
+         * Explicitly null so the sensor is a regular one instead of a diagnostic one.
+         * Being sent explicitly also resets the category of sensors registered by earlier versions.
+         */
         @SerialName("entity_category")
-        val entityCategory: String = "diagnostic",
+        val entityCategory: String? = null,
+        @SerialName("attributes")
+        val attributes: Map<String, String?> = emptyMap(),
         @SerialName("disabled")
         val disabled: Boolean = false,
     )
