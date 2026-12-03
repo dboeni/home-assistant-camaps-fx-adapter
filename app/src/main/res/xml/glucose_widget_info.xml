@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    2x1 cells, about the size of a calendar pill.
+    "keyguard" allows the widget on the lock screen where the launcher / system supports it.
+    Updates are pushed by the app whenever a new reading arrives, so no periodic update is needed.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:description="@string/widget_description"
+    android:initialKeyguardLayout="@layout/widget_glucose"
+    android:initialLayout="@layout/widget_glucose"
+    android:minHeight="40dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="130dp"
+    android:previewLayout="@layout/widget_glucose"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="1"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard"
+    tools:targetApi="31" />

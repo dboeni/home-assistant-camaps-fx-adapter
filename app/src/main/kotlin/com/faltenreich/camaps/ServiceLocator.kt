@@ -7,6 +7,7 @@ import com.faltenreich.camaps.service.camaps.CamApsFxController
 import com.faltenreich.camaps.service.camaps.CamApsFxPackageLocator
 import com.faltenreich.camaps.service.camaps.notification.CamApsFxNotificationMapper
 import com.faltenreich.camaps.service.homeassistant.HomeAssistantController
+import com.faltenreich.camaps.widget.GlucoseWidget
 
 object ServiceLocator {
 
@@ -30,6 +31,7 @@ object ServiceLocator {
         camApsFxController = CamApsFxController(
             appStateProvider = appStateProvider,
             mapNotification = CamApsFxNotificationMapper(context.applicationContext),
+            glucoseWidget = GlucoseWidget(context),
         )
         camApsFxPackageLocator = CamApsFxPackageLocator(context)
     }
