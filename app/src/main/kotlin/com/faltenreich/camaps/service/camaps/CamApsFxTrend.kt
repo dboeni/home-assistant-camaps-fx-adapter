@@ -50,6 +50,47 @@ enum class CamApsFxTrend(val key: String, val arrow: String) {
         )
         private val RIGHT = setOf("right", "rechts")
 
+        /**
+         * Path data of the white arrows in the trend icons of CamAPS FX (version 1.4(189)).
+         * Each direction exists in three colors (yellow, grey, red) that share the same arrow paths,
+         * double arrows consist of two paths. Resource ids differ between app variants (mg/dL, mmol/L),
+         * so icons are recognized by their shape instead.
+         */
+        private val VECTOR_PATHS = mapOf(
+            // ⇈
+            "M153.5,293l18,18 71.3,-71.2V395h25.5V239.8L339.5,311l18,-18 -102,-102Z" to RISING_QUICKLY,
+            "M153.5,219l18,18 84,-83.9L339.5,237l18,-18 -102,-102Z" to RISING_QUICKLY,
+            // ↑
+            "M154.5,257.5l18,18l71.3,-71.1v155.2h25.5V204.3l71.3,71.1l18,-18l-102,-102L154.5,257.5z" to RISING,
+            // ↗
+            "M183.4,185.8v25.4l100.7,0.1L174.4,321l18,18l109.7,-109.7l0.1,100.7h25.4V185.8H183.4z" to RISING_SLIGHTLY,
+            // →
+            "M254.5,155.5l-18,18l71.1,71.3H152.5v25.5h155.2l-71.1,71.3l18,18l102,-102L254.5,155.5z" to STEADY,
+            // ↘
+            "M326.2,184.4h-25.4l-0.1,100.7L191,175.4l-18,18l109.7,109.7L182,303.2v25.4h144.2V184.4z" to FALLING_SLIGHTLY,
+            // ↓
+            "M356.5,255.5l-18,-18l-71.3,71.1V153.5h-25.5v155.2l-71.3,-71.1l-18,18l102,102L356.5,255.5z" to FALLING,
+            // ⇊
+            "M355.5,219l-18,-18 -71.3,71.2V117h-25.5V272.2L169.5,201l-18,18 102,102Z" to FALLING_QUICKLY,
+            "M355.5,293l-18,-18 -84,83.9L169.5,275l-18,18 102,102Z" to FALLING_QUICKLY,
+        ).mapKeys { normalizePathData(it.key) }
+
+        private fun normalizePathData(pathData: String): String {
+            return pathData.replace(Regex("\\s+"), " ").trim()
+        }
+
+        /**
+         * Recognizes the trend from the path data of a vector drawable.
+         * Paths that are unknown (e.g. the colored circle) are ignored,
+         * but all known ones must point into the same direction.
+         */
+        fun fromVectorPaths(paths: List<String>): CamApsFxTrend? {
+            return paths
+                .mapNotNull { VECTOR_PATHS[normalizePathData(it)] }
+                .distinct()
+                .singleOrNull()
+        }
+
         /** Parses a text consisting of a single arrow character, e.g. "↗". */
         fun fromArrowText(text: String): CamApsFxTrend? {
             return ARROWS[text.trim().removeSuffix("️")]

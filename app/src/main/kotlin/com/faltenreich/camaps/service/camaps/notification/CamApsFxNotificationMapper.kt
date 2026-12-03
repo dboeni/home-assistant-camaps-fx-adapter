@@ -14,6 +14,7 @@ import android.widget.RemoteViews
 import com.faltenreich.camaps.service.camaps.CamApsFxEvent
 import com.faltenreich.camaps.service.camaps.CamApsFxPackageLocator
 import com.faltenreich.camaps.service.camaps.CamApsFxTrend
+import org.xmlpull.v1.XmlPullParser
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.isAccessible
 
@@ -99,10 +100,49 @@ class CamApsFxNotificationMapper(private val context: Context) {
             .firstNotNullOfOrNull { text -> CamApsFxTrend.fromDescription(text)?.let { it to text } }
             ?.let { return it }
 
-        return actions
+        val imageResourceIds = actions
             .filter { it.methodName in IMAGE_RESOURCE_METHOD_NAMES }
-            .mapNotNull { action -> (action.value as? Int)?.let { resources?.getEntryNameOrNull(it) } }
+            .mapNotNull { it.value as? Int }
+        resources ?: return null
+
+        imageResourceIds
+            .firstNotNullOfOrNull { resourceId ->
+                val paths = resources.getVectorPathData(resourceId) ?: return@firstNotNullOfOrNull null
+                CamApsFxTrend.fromVectorPaths(paths)?.let { it to "icon 0x${Integer.toHexString(resourceId)}" }
+            }
+            ?.let { return it }
+
+        return imageResourceIds
+            .mapNotNull { resources.getEntryNameOrNull(it) }
             .firstNotNullOfOrNull { name -> CamApsFxTrend.fromResourceName(name)?.let { it to name } }
+    }
+
+    /** Reads the path data of a vector drawable, or null if the resource is no vector drawable. */
+    private fun Resources.getVectorPathData(resourceId: Int): List<String>? {
+        return try {
+            if (getResourceTypeName(resourceId) != "drawable") return null
+            val parser = getXml(resourceId)
+            try {
+                val paths = mutableListOf<String>()
+                var event = parser.eventType
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    if (event == XmlPullParser.START_TAG && parser.name == "path") {
+                        val pathData = parser.getAttributeValue(ANDROID_NAMESPACE, "pathData")
+                            ?: (0 until parser.attributeCount)
+                                .firstOrNull { parser.getAttributeNameResource(it) == android.R.attr.pathData }
+                                ?.let(parser::getAttributeValue)
+                        pathData?.let(paths::add)
+                    }
+                    event = parser.next()
+                }
+                paths
+            } finally {
+                parser.close()
+            }
+        } catch (_: Exception) {
+            // Not an XML resource, e.g. a PNG
+            null
+        }
     }
 
     /** Returns diagnostics only if the images differ from the last time, to keep the log readable. */
@@ -254,6 +294,7 @@ class CamApsFxNotificationMapper(private val context: Context) {
         private val TAG = CamApsFxNotificationMapper::class.java.simpleName
         private val IMAGE_RESOURCE_METHOD_NAMES = setOf("setImageResource", "setBackgroundResource")
         private const val DIAGNOSTIC_IMAGE_SIZE = 96
+        private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
         private const val CAM_APS_FX_UNIT_MOLAR = "mmol/L"
         private const val CAM_APS_FX_UNIT_MASS = "mg/dL"
     }

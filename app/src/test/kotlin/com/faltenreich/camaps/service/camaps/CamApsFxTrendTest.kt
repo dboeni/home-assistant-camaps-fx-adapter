@@ -47,4 +47,42 @@ class CamApsFxTrendTest {
         assertNull(CamApsFxTrend.fromDescription("CamAPS FX"))
         assertNull(CamApsFxTrend.fromDescription("Sensor glucose"))
     }
+
+    @Test
+    fun parsesVectorPathsOfCamApsFxIcons() {
+        val circle = "M255.5,256.5m-236,0a236,236 0,1 1,472 0a236,236 0,1 1,-472 0"
+        assertEquals(
+            CamApsFxTrend.STEADY,
+            CamApsFxTrend.fromVectorPaths(
+                listOf(circle, "M254.5,155.5l-18,18l71.1,71.3H152.5v25.5h155.2l-71.1,71.3l18,18l102,-102L254.5,155.5z"),
+            ),
+        )
+        assertEquals(
+            CamApsFxTrend.RISING_QUICKLY,
+            CamApsFxTrend.fromVectorPaths(
+                listOf(
+                    circle,
+                    "M153.5,293l18,18 71.3,-71.2V395h25.5V239.8L339.5,311l18,-18 -102,-102Z",
+                    "M153.5,219l18,18 84,-83.9L339.5,237l18,-18 -102,-102Z",
+                ),
+            ),
+        )
+        assertEquals(
+            CamApsFxTrend.FALLING_SLIGHTLY,
+            CamApsFxTrend.fromVectorPaths(
+                listOf(circle, "M326.2,184.4h-25.4l-0.1,100.7L191,175.4l-18,18l109.7,109.7L182,303.2v25.4h144.2V184.4z"),
+            ),
+        )
+        // Unknown shapes and contradicting arrows are not recognized
+        assertNull(CamApsFxTrend.fromVectorPaths(listOf(circle)))
+        assertNull(CamApsFxTrend.fromVectorPaths(emptyList()))
+        assertNull(
+            CamApsFxTrend.fromVectorPaths(
+                listOf(
+                    "M154.5,257.5l18,18l71.3,-71.1v155.2h25.5V204.3l71.3,71.1l18,-18l-102,-102L154.5,257.5z",
+                    "M356.5,255.5l-18,-18l-71.3,71.1V153.5h-25.5v155.2l-71.3,-71.1l-18,18l102,102L356.5,255.5z",
+                ),
+            ),
+        )
+    }
 }
