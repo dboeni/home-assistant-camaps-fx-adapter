@@ -52,7 +52,8 @@ object LogEntryFactory {
                 source = source,
                 message = "Notification observed: $value $unitOfMeasurement, " +
                     "trend: ${trend?.let { "${it.arrow} ${it.key}" } ?: "unknown"}" +
-                    (trendSource?.let { " ($it)" } ?: ""),
+                    (trendSource?.let { " ($it)" } ?: "") +
+                    (autoMode?.let { ", auto mode: ${it.state}" } ?: ""),
                 details = diagnostics?.actions.orEmpty(),
                 images = diagnostics?.images.orEmpty().map { LogEntry.Image(it.label, it.bitmap) },
             )

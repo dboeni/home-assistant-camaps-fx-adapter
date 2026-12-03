@@ -11,6 +11,7 @@ import android.graphics.drawable.Icon
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import android.widget.RemoteViews
+import com.faltenreich.camaps.service.camaps.CamApsFxAutoMode
 import com.faltenreich.camaps.service.camaps.CamApsFxEvent
 import com.faltenreich.camaps.service.camaps.CamApsFxPackageLocator
 import com.faltenreich.camaps.service.camaps.CamApsFxTrend
@@ -58,6 +59,7 @@ class CamApsFxNotificationMapper(private val context: Context) {
                     unitOfMeasurement = unitOfMeasurement,
                     trend = trendResult?.first,
                     trendSource = trendResult?.second,
+                    autoMode = getAutoMode(setTextActions, remoteViewActions),
                     diagnostics = if (trendResult == null) getChangedDiagnostics(resources, remoteViewActions) else null,
                 )
             }
@@ -68,6 +70,35 @@ class CamApsFxNotificationMapper(private val context: Context) {
                 CamApsFxEvent.Unknown(message = actionsJoined)
             }
         }
+    }
+
+    /**
+     * The notification shows the status of the auto mode as text (e.g. "An", "Aus", "Stoppen", "Starten")
+     * next to an icon whose content description mentions "Auto mode".
+     */
+    private fun getAutoMode(
+        setTextActions: List<RemoteViewAction>,
+        actions: List<RemoteViewAction>,
+    ): CamApsFxEvent.AutoModeStatus? {
+        val description = actions
+            .filter { it.methodName == "setContentDescription" }
+            .mapNotNull { it.value?.toString() }
+            .firstOrNull { it.contains(AUTO_MODE_KEYWORD, ignoreCase = true) }
+        val candidates = setTextActions
+            .mapNotNull { it.value?.toString()?.trim() }
+            .filter { text ->
+                text.isNotEmpty() &&
+                    text.replace(',', '.').toFloatOrNull() == null &&
+                    !text.equals(CAM_APS_FX_UNIT_MOLAR, ignoreCase = true) &&
+                    !text.equals(CAM_APS_FX_UNIT_MASS, ignoreCase = true) &&
+                    CamApsFxTrend.fromArrowText(text) == null
+            }
+        candidates
+            .firstNotNullOfOrNull { text -> CamApsFxAutoMode.fromText(text)?.let { it to text } }
+            ?.let { (mode, text) -> return CamApsFxEvent.AutoModeStatus(mode, text, description) }
+        // Unknown status text: only trust it if the notification mentions the auto mode
+        val text = candidates.firstOrNull()?.takeIf { description != null } ?: return null
+        return CamApsFxEvent.AutoModeStatus(mode = null, text = text, description = description)
     }
 
     private fun getResources(packageName: String): Resources? {
@@ -295,6 +326,7 @@ class CamApsFxNotificationMapper(private val context: Context) {
         private val IMAGE_RESOURCE_METHOD_NAMES = setOf("setImageResource", "setBackgroundResource")
         private const val DIAGNOSTIC_IMAGE_SIZE = 96
         private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
+        private const val AUTO_MODE_KEYWORD = "auto mode"
         private const val CAM_APS_FX_UNIT_MOLAR = "mmol/L"
         private const val CAM_APS_FX_UNIT_MASS = "mg/dL"
     }

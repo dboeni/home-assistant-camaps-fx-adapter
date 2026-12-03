@@ -6,15 +6,18 @@ import com.faltenreich.camaps.AppStateProvider
 import com.faltenreich.camaps.BuildConfig
 import com.faltenreich.camaps.core.data.SettingsRepository
 import com.faltenreich.camaps.screen.dashboard.log.LogEntryFactory
+import com.faltenreich.camaps.service.camaps.CamApsFxAutoMode
 import com.faltenreich.camaps.service.camaps.CamApsFxEvent
 import com.faltenreich.camaps.service.homeassistant.device.HomeAssistantRegisterDeviceRequestBody
 import com.faltenreich.camaps.service.homeassistant.network.HomeAssistantApi
 import com.faltenreich.camaps.service.homeassistant.network.HomeAssistantClient
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterBinarySensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterSensorRequestBody
+import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterTextSensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantUpdateSensorRequestBody
 import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.serialization.json.JsonPrimitive
 
 class HomeAssistantController(
     private val appStateProvider: AppStateProvider,
@@ -27,6 +30,7 @@ class HomeAssistantController(
     private val registeredSensorUniqueIds = mutableSetOf<String>()
     private var isDeviceRegistered = false
     private var lastSentState: CamApsFxEvent.BloodSugar? = null
+    private var lastSentAutoMode: CamApsFxEvent.AutoModeStatus? = null
     private var lastUpdateTime = 0L
     private val deviceId = settingsRepository.getDeviceId()
 
@@ -39,6 +43,8 @@ class HomeAssistantController(
         // Sensors are (re-)registered once per session on their first reading,
         // so that changes of their configuration are applied to already existing sensors as well
         registeredSensorUniqueIds.clear()
+        lastSentState = null
+        lastSentAutoMode = null
 
         if (webhookId == null) {
             registerDevice()
@@ -182,12 +188,16 @@ class HomeAssistantController(
         }
     }
 
-    private suspend fun update(state: CamApsFxEvent.BloodSugar) = with(state) {
+    private suspend fun update(state: CamApsFxEvent.BloodSugar) {
         if (!isDeviceRegistered) {
-            Log.w(TAG, "Device not registered, skipping sensor update for $unitOfMeasurement")
+            Log.w(TAG, "Device not registered, skipping sensor update")
             return
         }
+        updateBloodSugar(state)
+        state.autoMode?.let { updateAutoMode(it) }
+    }
 
+    private suspend fun updateBloodSugar(state: CamApsFxEvent.BloodSugar) = with(state) {
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastUpdateTime < 10000) {
             Log.d(TAG, "Update throttled, skipping sensor update")
@@ -225,7 +235,7 @@ class HomeAssistantController(
             data = listOf(
                 HomeAssistantUpdateSensorRequestBody.Data(
                     uniqueId = sensorUniqueId,
-                    state = value,
+                    state = JsonPrimitive(value),
                     attributes = attributes,
                 )
             )
@@ -243,6 +253,70 @@ class HomeAssistantController(
         } catch (exception: Exception) {
             Log.e(TAG, "Sensor could not be updated: $exception")
             log(HomeAssistantState.Error("Failed to update sensor: $exception"))
+        }
+    }
+
+    private suspend fun updateAutoMode(status: CamApsFxEvent.AutoModeStatus) {
+        if (lastSentAutoMode == status) {
+            Log.d(TAG, "Auto mode has not changed, skipping update: ${status.state}")
+            return
+        }
+        val webhookId = webhookId ?: return
+        val sensorUniqueId = "${deviceId}_auto_mode"
+        val icon = getAutoModeIcon(status.mode)
+        val attributes = mapOf(
+            ATTRIBUTE_AUTO_MODE_TEXT to status.text,
+            ATTRIBUTE_AUTO_MODE_DESCRIPTION to status.description,
+        )
+
+        if (sensorUniqueId !in registeredSensorUniqueIds) {
+            val requestBody = HomeAssistantRegisterTextSensorRequestBody(
+                data = HomeAssistantRegisterTextSensorRequestBody.Data(
+                    icon = icon,
+                    name = "Auto Mode",
+                    state = status.state,
+                    uniqueId = sensorUniqueId,
+                    attributes = attributes,
+                )
+            )
+            try {
+                homeAssistantClient.registerTextSensor(requestBody, webhookId)
+                registeredSensorUniqueIds.add(sensorUniqueId)
+                settingsRepository.saveRegisteredSensorUniqueIds(registeredSensorUniqueIds)
+                log(HomeAssistantState.SensorConnected)
+            } catch (exception: Exception) {
+                Log.e(TAG, "Auto mode sensor could not be registered: $exception")
+                log(HomeAssistantState.Error("Failed to register auto mode sensor: ${exception.message}"))
+                return
+            }
+        }
+
+        val requestBody = HomeAssistantUpdateSensorRequestBody(
+            data = listOf(
+                HomeAssistantUpdateSensorRequestBody.Data(
+                    icon = icon,
+                    uniqueId = sensorUniqueId,
+                    state = JsonPrimitive(status.state),
+                    attributes = attributes,
+                )
+            )
+        )
+        try {
+            homeAssistantClient.updateSensor(requestBody = requestBody, webhookId = webhookId)
+            lastSentAutoMode = status
+            log(HomeAssistantState.SensorUpdated(HomeAssistantData.AutoMode(status.state)))
+        } catch (exception: Exception) {
+            Log.e(TAG, "Auto mode sensor could not be updated: $exception")
+            log(HomeAssistantState.Error("Failed to update auto mode sensor: $exception"))
+        }
+    }
+
+    private fun getAutoModeIcon(mode: CamApsFxAutoMode?): String {
+        return when (mode) {
+            CamApsFxAutoMode.ON -> "mdi:sync"
+            CamApsFxAutoMode.OFF -> "mdi:sync-off"
+            CamApsFxAutoMode.STOPPING, CamApsFxAutoMode.STARTING -> "mdi:sync-alert"
+            null -> "mdi:help-circle-outline"
         }
     }
 
@@ -265,5 +339,7 @@ class HomeAssistantController(
         private const val ATTRIBUTE_TREND = "trend"
         private const val ATTRIBUTE_TREND_ARROW = "trend_arrow"
         private const val ATTRIBUTE_TREND_SOURCE = "trend_source"
+        private const val ATTRIBUTE_AUTO_MODE_TEXT = "text"
+        private const val ATTRIBUTE_AUTO_MODE_DESCRIPTION = "description"
     }
 }

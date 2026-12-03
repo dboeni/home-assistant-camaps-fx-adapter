@@ -6,6 +6,7 @@ import com.faltenreich.camaps.service.homeassistant.device.HomeAssistantRegister
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterBinarySensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterSensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterSensorResponse
+import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterTextSensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantUpdateSensorRequestBody
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -80,6 +81,16 @@ class HomeAssistantClient private constructor(
 
     override suspend fun registerBinarySensor(
         requestBody: HomeAssistantRegisterBinarySensorRequestBody,
+        webhookId: String,
+    ): HomeAssistantRegisterSensorResponse {
+        return networkClient.post(
+            url = Url("$host/api/webhook/$webhookId"),
+            requestBody = requestBody,
+        )
+    }
+
+    override suspend fun registerTextSensor(
+        requestBody: HomeAssistantRegisterTextSensorRequestBody,
         webhookId: String,
     ): HomeAssistantRegisterSensorResponse {
         return networkClient.post(

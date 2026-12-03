@@ -7,4 +7,8 @@ sealed interface HomeAssistantData {
         val unitOfMeasurement: String,
         val trend: String? = null,
     ) : HomeAssistantData
+
+    data class AutoMode(
+        val state: String,
+    ) : HomeAssistantData
 }

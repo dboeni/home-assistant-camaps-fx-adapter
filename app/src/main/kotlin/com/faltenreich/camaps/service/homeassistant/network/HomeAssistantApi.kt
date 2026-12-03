@@ -5,6 +5,7 @@ import com.faltenreich.camaps.service.homeassistant.device.HomeAssistantRegister
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterBinarySensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterSensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterSensorResponse
+import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantRegisterTextSensorRequestBody
 import com.faltenreich.camaps.service.homeassistant.sensor.HomeAssistantUpdateSensorRequestBody
 
 interface HomeAssistantApi {
@@ -22,6 +23,11 @@ interface HomeAssistantApi {
 
     suspend fun registerBinarySensor(
         requestBody: HomeAssistantRegisterBinarySensorRequestBody,
+        webhookId: String,
+    ): HomeAssistantRegisterSensorResponse
+
+    suspend fun registerTextSensor(
+        requestBody: HomeAssistantRegisterTextSensorRequestBody,
         webhookId: String,
     ): HomeAssistantRegisterSensorResponse
 
