@@ -2,7 +2,9 @@
 <!--
     Texts are sample values for the preview in the widget picker and are replaced on update.
     No background: the text has a shadow to stay readable on light wallpapers.
-    The trend arrow is a vector drawable, since arrow characters may be rendered as emoji.
+    The trend arrow is rendered as bitmap with the same shadow as the text,
+    since arrow characters may be rendered as emoji and vectors cannot cast blurred shadows.
+    It is centered to the value, while the unit is aligned to its baseline.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -21,10 +23,10 @@
 
         <ImageView
             android:id="@+id/widget_trend"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center_vertical"
             android:layout_marginEnd="6dp"
-            android:baselineAlignBottom="true"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_trend_steady" />
 
@@ -60,7 +62,7 @@
         android:id="@+id/widget_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="34dp"
+        android:layout_marginStart="42dp"
         android:alpha="0.8"
         android:maxLines="1"
         android:shadowColor="#99000000"
