@@ -16,8 +16,17 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:baselineAligned="true"
         android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/widget_trend"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="6dp"
+            android:baselineAlignBottom="true"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_trend_steady" />
 
         <TextView
             android:id="@+id/widget_value"
@@ -33,38 +42,31 @@
             android:textSize="30sp"
             android:textStyle="bold" />
 
-        <ImageView
-            android:id="@+id/widget_trend"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_marginStart="4dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/widget_trend_steady" />
-
         <TextView
             android:id="@+id/widget_unit"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="3dp"
             android:maxLines="1"
             android:shadowColor="#99000000"
             android:shadowDy="1"
             android:shadowRadius="4"
             android:text="mg/dL"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="34dp"
         android:alpha="0.8"
         android:maxLines="1"
         android:shadowColor="#99000000"
         android:shadowDy="1"
         android:shadowRadius="4"
-        android:text="13:45"
+        android:text="04.12., 13:45"
         android:textColor="#FFFFFFFF"
-        android:textSize="12sp" />
+        android:textSize="10sp" />
 </LinearLayout>

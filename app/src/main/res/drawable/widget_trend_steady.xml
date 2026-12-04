@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Trend arrow for the widget, based on Material Icons (Apache License 2.0) -->
+<!--
+    Trend arrow for the widget, based on Material Icons (Apache License 2.0).
+    Vector drawables cannot cast shadows, so a translucent black copy shifted downwards imitates the text shadow.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <group android:translateY="0.6">
+        <group
+            android:pivotX="12"
+            android:pivotY="12"
+            android:rotation="90">
+            <path
+                android:fillColor="#66000000"
+                android:pathData="M4,12l1.41,1.41L11,7.83V20h2V7.83l5.58,5.59L20,12l-8,-8 -8,8z"
+                android:strokeColor="#40000000"
+                android:strokeLineJoin="round"
+                android:strokeWidth="1.2" />
+        </group>
+    </group>
     <group
         android:pivotX="12"
         android:pivotY="12"

@@ -13,6 +13,7 @@ import com.faltenreich.camaps.R
 import com.faltenreich.camaps.service.camaps.CamApsFxEvent
 import com.faltenreich.camaps.service.camaps.CamApsFxPackageLocator
 import com.faltenreich.camaps.service.camaps.CamApsFxTrend
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -65,7 +66,7 @@ class GlucoseWidget(context: Context) {
             // Older versions stored the arrow character instead of the name
             CamApsFxTrend.entries.firstOrNull { it.name == stored || it.arrow == stored }
         }
-        val time = DateFormat.getTimeFormat(context).format(Date(preferences.getLong(KEY_TIME, 0L)))
+        val time = formatDateTime(preferences.getLong(KEY_TIME, 0L))
 
         views.setTextViewText(R.id.widget_value, formatValue(value, unit))
         if (trend != null) {
@@ -91,6 +92,14 @@ class GlucoseWidget(context: Context) {
             CamApsFxTrend.FALLING -> R.drawable.widget_trend_falling
             CamApsFxTrend.FALLING_QUICKLY -> R.drawable.widget_trend_falling_quickly
         }
+    }
+
+    /** Short date and time in the format of the device, e.g. "04.12., 08:49" */
+    private fun formatDateTime(timeMillis: Long): String {
+        val locale = Locale.getDefault()
+        val skeleton = if (DateFormat.is24HourFormat(context)) "ddMMHHmm" else "ddMMhhmma"
+        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+        return SimpleDateFormat(pattern, locale).format(Date(timeMillis))
     }
 
     /** mg/dL is shown without decimals, mmol/L with one */
