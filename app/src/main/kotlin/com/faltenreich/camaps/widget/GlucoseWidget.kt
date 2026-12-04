@@ -12,6 +12,7 @@ import com.faltenreich.camaps.MainActivity
 import com.faltenreich.camaps.R
 import com.faltenreich.camaps.service.camaps.CamApsFxEvent
 import com.faltenreich.camaps.service.camaps.CamApsFxPackageLocator
+import com.faltenreich.camaps.service.camaps.CamApsFxTrend
 import java.util.Date
 import java.util.Locale
 
@@ -28,8 +29,7 @@ class GlucoseWidget(context: Context) {
         preferences.edit()
             .putFloat(KEY_VALUE, event.value)
             .putString(KEY_UNIT, event.unitOfMeasurement)
-            .putString(KEY_TREND, event.trend?.arrow)
-            .putString(KEY_AUTO_MODE, event.autoMode?.state)
+            .putString(KEY_TREND, event.trend?.name)
             .putLong(KEY_TIME, System.currentTimeMillis())
             .apply()
         updateAll()
@@ -55,31 +55,42 @@ class GlucoseWidget(context: Context) {
             views.setTextViewText(R.id.widget_value, context.getString(R.string.widget_no_data))
             views.setViewVisibility(R.id.widget_trend, View.GONE)
             views.setTextViewText(R.id.widget_unit, "")
-            views.setTextViewText(R.id.widget_details, context.getString(R.string.cam_aps_fx))
+            views.setTextViewText(R.id.widget_time, context.getString(R.string.cam_aps_fx))
             return views
         }
 
         val value = preferences.getFloat(KEY_VALUE, 0f)
         val unit = preferences.getString(KEY_UNIT, null).orEmpty()
-        val trend = preferences.getString(KEY_TREND, null)
-        val autoMode = preferences.getString(KEY_AUTO_MODE, null)
+        val trend = preferences.getString(KEY_TREND, null)?.let { stored ->
+            // Older versions stored the arrow character instead of the name
+            CamApsFxTrend.entries.firstOrNull { it.name == stored || it.arrow == stored }
+        }
         val time = DateFormat.getTimeFormat(context).format(Date(preferences.getLong(KEY_TIME, 0L)))
 
         views.setTextViewText(R.id.widget_value, formatValue(value, unit))
         if (trend != null) {
-            // Variation selector forces text presentation, otherwise ↗ and ↘ are drawn as emoji
-            views.setTextViewText(R.id.widget_trend, trend + TEXT_PRESENTATION_SELECTOR)
+            views.setImageViewResource(R.id.widget_trend, getTrendDrawable(trend))
+            views.setContentDescription(R.id.widget_trend, trend.arrow)
             views.setViewVisibility(R.id.widget_trend, View.VISIBLE)
         } else {
             views.setViewVisibility(R.id.widget_trend, View.GONE)
         }
         views.setTextViewText(R.id.widget_unit, unit)
-        val details = listOfNotNull(
-            autoMode?.let { context.getString(R.string.widget_auto_mode, it) },
-            time,
-        ).joinToString(" · ")
-        views.setTextViewText(R.id.widget_details, details)
+        views.setTextViewText(R.id.widget_time, time)
         return views
+    }
+
+    /** Drawn as vector, since arrow characters may be rendered as emoji depending on the system font */
+    private fun getTrendDrawable(trend: CamApsFxTrend): Int {
+        return when (trend) {
+            CamApsFxTrend.RISING_QUICKLY -> R.drawable.widget_trend_rising_quickly
+            CamApsFxTrend.RISING -> R.drawable.widget_trend_rising
+            CamApsFxTrend.RISING_SLIGHTLY -> R.drawable.widget_trend_rising_slightly
+            CamApsFxTrend.STEADY -> R.drawable.widget_trend_steady
+            CamApsFxTrend.FALLING_SLIGHTLY -> R.drawable.widget_trend_falling_slightly
+            CamApsFxTrend.FALLING -> R.drawable.widget_trend_falling
+            CamApsFxTrend.FALLING_QUICKLY -> R.drawable.widget_trend_falling_quickly
+        }
     }
 
     /** mg/dL is shown without decimals, mmol/L with one */
@@ -107,12 +118,10 @@ class GlucoseWidget(context: Context) {
 
     companion object {
 
-        private const val TEXT_PRESENTATION_SELECTOR = "\uFE0E"
         private const val PREFERENCES_NAME = "glucose_widget"
         private const val KEY_VALUE = "value"
         private const val KEY_UNIT = "unit"
         private const val KEY_TREND = "trend"
-        private const val KEY_AUTO_MODE = "auto_mode"
         private const val KEY_TIME = "time"
     }
 }
