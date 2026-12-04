@@ -66,7 +66,7 @@
         android:shadowColor="#99000000"
         android:shadowDy="1"
         android:shadowRadius="4"
-        android:text="04.12., 13:45"
+        android:text="vor 2 Minuten"
         android:textColor="#FFFFFFFF"
         android:textSize="10sp" />
 </LinearLayout>

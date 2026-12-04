@@ -8,17 +8,17 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <group android:translateY="0.6">
+    <group android:translateY="0.4">
         <group
             android:pivotX="12"
             android:pivotY="12"
             android:rotation="0">
             <path
-                android:fillColor="#66000000"
+                android:fillColor="#33000000"
                 android:pathData="M4,12l1.41,1.41L11,7.83V20h2V7.83l5.58,5.59L20,12l-8,-8 -8,8z"
-                android:strokeColor="#40000000"
+                android:strokeColor="#14000000"
                 android:strokeLineJoin="round"
-                android:strokeWidth="1.2" />
+                android:strokeWidth="0.8" />
         </group>
     </group>
     <group

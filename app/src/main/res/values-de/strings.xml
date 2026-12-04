@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Blutzucker mit Trend</string>
+    <string name="widget_just_now">gerade eben</string>
+</resources>
