@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import com.faltenreich.camaps.R
@@ -60,15 +61,14 @@ class LiveUpdateNotification(context: Context) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    /** Settings for Live Updates of this app if available (Android 16 QPR2+), otherwise its notification settings */
     fun createManageSettingsIntent(): Intent {
-        val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS
-        } else {
-            Settings.ACTION_APP_NOTIFICATION_SETTINGS
-        }
-        return Intent(action)
+        val intent = Intent(ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val isAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            intent.resolveActivity(context.packageManager) != null
+        return if (isAvailable) intent else createNotificationSettingsIntent()
     }
 
     fun show(reading: LatestReading) {
@@ -110,10 +110,11 @@ class LiveUpdateNotification(context: Context) {
             .setShowWhen(true)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            builder
-                .setRequestPromotedOngoing(true)
-                // Text of the status bar chip, shown completely up to 7 characters
-                .setShortCriticalText(reading.formattedValue)
+            // Equivalent of setRequestPromotedOngoing(true), which is only available from Android 16 QPR2 (API 36.1) on
+            // and sets this extra, which Android 16 already evaluates
+            builder.addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
+            // Text of the status bar chip, shown completely up to 7 characters
+            builder.setShortCriticalText(reading.formattedValue)
         }
         return builder.build()
     }
@@ -148,5 +149,8 @@ class LiveUpdateNotification(context: Context) {
         private val TAG = LiveUpdateNotification::class.java.simpleName
         private const val CHANNEL_ID = "live_update"
         private const val NOTIFICATION_ID = 1
+        // Notification.EXTRA_REQUEST_PROMOTED_ONGOING and Settings.ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS (API 36.1)
+        private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+        private const val ACTION_MANAGE_APP_PROMOTED_NOTIFICATIONS = "android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS"
     }
 }

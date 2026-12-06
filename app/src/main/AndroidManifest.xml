@@ -17,6 +17,9 @@
     <queries>
         <package android:name="com.camdiab.fx_alert.mgdl" />
         <package android:name="com.camdiab.fx_alert.mmoll" />
+        <intent>
+            <action android:name="android.settings.MANAGE_APP_PROMOTED_NOTIFICATIONS" />
+        </intent>
     </queries>
 
     <application
