@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -45,6 +46,20 @@ class KeyValueStore(private val context: Context) {
     fun getStringSet(key: String, default: Set<String>? = null): Flow<Set<String>?> {
         return context.dataStore.data.map { preferences ->
             preferences[stringSetPreferencesKey(key)] ?: default
+        }
+    }
+
+    suspend fun putBoolean(key: String, value: Boolean) {
+        context.dataStore.updateData { data ->
+            data.toMutablePreferences().also { preferences ->
+                preferences[booleanPreferencesKey(key)] = value
+            }
+        }
+    }
+
+    fun getBoolean(key: String, default: Boolean): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[booleanPreferencesKey(key)] ?: default
         }
     }
 }

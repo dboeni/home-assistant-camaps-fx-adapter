@@ -2,4 +2,25 @@
 <resources>
     <string name="widget_description">Blutzucker mit Trend</string>
     <string name="widget_just_now">gerade eben</string>
+    <string name="back">Zurück</string>
+    <string name="settings">Einstellungen</string>
+    <string name="settings_lock_screen">Sperrbildschirm</string>
+    <string name="settings_live_update">Live Update</string>
+    <string name="settings_live_update_description">Zeigt den Blutzucker als angeheftete Benachrichtigung auf dem Sperrbildschirm und als Chip in der Statusleiste</string>
+    <string name="settings_live_update_status_waiting">Wartet auf den nächsten Messwert</string>
+    <string name="settings_live_update_status_promoted">Wird als Live Update angezeigt</string>
+    <string name="settings_live_update_status_not_promoted">Wird als normale Benachrichtigung angezeigt, das System hat sie nicht als Live Update hervorgehoben</string>
+    <string name="settings_live_update_status_disabled_by_user">Live Updates sind für diese App in den Systemeinstellungen ausgeschaltet, stattdessen wird eine normale Benachrichtigung angezeigt</string>
+    <string name="settings_live_update_status_unsupported">Live Updates benötigen Android 16, stattdessen wird eine normale Benachrichtigung angezeigt</string>
+    <string name="settings_live_update_status_no_permission">Benachrichtigungen sind für diese App nicht erlaubt</string>
+    <string name="settings_open_system_settings">Systemeinstellungen öffnen</string>
+    <string name="live_update_channel_name">Live Update</string>
+    <string name="live_update_auto_mode">Auto %1$s</string>
+    <string name="trend_rising_quickly">Steigt schnell</string>
+    <string name="trend_rising">Steigt</string>
+    <string name="trend_rising_slightly">Steigt leicht</string>
+    <string name="trend_steady">Stabil</string>
+    <string name="trend_falling_slightly">Fällt leicht</string>
+    <string name="trend_falling">Fällt</string>
+    <string name="trend_falling_quickly">Fällt schnell</string>
 </resources>

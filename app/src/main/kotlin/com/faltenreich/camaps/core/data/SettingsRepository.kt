@@ -49,11 +49,20 @@ class SettingsRepository(private val keyValueStore: KeyValueStore) {
         keyValueStore.putStringSet(KEY_REGISTERED_SENSOR_UNIQUE_IDS, emptySet())
     }
 
+    fun isLiveUpdateEnabled(): Flow<Boolean> {
+        return keyValueStore.getBoolean(KEY_LIVE_UPDATE_ENABLED, default = false)
+    }
+
+    suspend fun saveLiveUpdateEnabled(isEnabled: Boolean) {
+        keyValueStore.putBoolean(KEY_LIVE_UPDATE_ENABLED, isEnabled)
+    }
+
     companion object {
 
         private const val KEY_HOME_ASSISTANT_URI = "home_assistant_uri"
         private const val KEY_HOME_ASSISTANT_TOKEN = "home_assistant_token"
         private const val KEY_HOME_ASSISTANT_WEBHOOK_ID = "home_assistant_webhook_id"
         private const val KEY_REGISTERED_SENSOR_UNIQUE_IDS = "registered_sensor_unique_ids"
+        private const val KEY_LIVE_UPDATE_ENABLED = "live_update_enabled"
     }
 }

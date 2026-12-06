@@ -28,4 +28,24 @@
     <string name="widget_description">Blood sugar with trend</string>
     <string name="widget_just_now">just now</string>
     <string name="widget_no_data">––</string>
+    <string name="settings">Settings</string>
+    <string name="settings_lock_screen">Lock screen</string>
+    <string name="settings_live_update">Live Update</string>
+    <string name="settings_live_update_description">Shows the blood sugar as pinned notification on the lock screen and as chip in the status bar</string>
+    <string name="settings_live_update_status_waiting">Waiting for the next reading</string>
+    <string name="settings_live_update_status_promoted">Shown as Live Update</string>
+    <string name="settings_live_update_status_not_promoted">Shown as regular notification, the system did not promote it to a Live Update</string>
+    <string name="settings_live_update_status_disabled_by_user">Live Updates are turned off for this app in the system settings, a regular notification is shown instead</string>
+    <string name="settings_live_update_status_unsupported">Live Updates require Android 16, a regular notification is shown instead</string>
+    <string name="settings_live_update_status_no_permission">Notifications are not allowed for this app</string>
+    <string name="settings_open_system_settings">Open system settings</string>
+    <string name="live_update_channel_name">Live Update</string>
+    <string name="live_update_auto_mode">Auto %1$s</string>
+    <string name="trend_rising_quickly">Rising quickly</string>
+    <string name="trend_rising">Rising</string>
+    <string name="trend_rising_slightly">Rising slightly</string>
+    <string name="trend_steady">Steady</string>
+    <string name="trend_falling_slightly">Falling slightly</string>
+    <string name="trend_falling">Falling</string>
+    <string name="trend_falling_quickly">Falling quickly</string>
 </resources>

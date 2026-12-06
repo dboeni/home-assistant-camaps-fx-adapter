@@ -2,11 +2,14 @@ package com.faltenreich.camaps
 
 import android.content.Context
 import com.faltenreich.camaps.core.data.KeyValueStore
+import com.faltenreich.camaps.core.data.LatestReadingStore
 import com.faltenreich.camaps.core.data.SettingsRepository
 import com.faltenreich.camaps.service.camaps.CamApsFxController
 import com.faltenreich.camaps.service.camaps.CamApsFxPackageLocator
 import com.faltenreich.camaps.service.camaps.notification.CamApsFxNotificationMapper
 import com.faltenreich.camaps.service.homeassistant.HomeAssistantController
+import com.faltenreich.camaps.service.liveupdate.LiveUpdateController
+import com.faltenreich.camaps.service.liveupdate.LiveUpdateNotification
 import com.faltenreich.camaps.widget.GlucoseWidget
 
 object ServiceLocator {
@@ -16,6 +19,7 @@ object ServiceLocator {
     lateinit var homeAssistantController: HomeAssistantController
     lateinit var camApsFxController: CamApsFxController
     lateinit var camApsFxPackageLocator: CamApsFxPackageLocator
+    lateinit var liveUpdateController: LiveUpdateController
 
     fun setup(context: Context) {
         if (::appStateProvider.isInitialized) { return }
@@ -24,6 +28,12 @@ object ServiceLocator {
         settingsRepository = SettingsRepository(
             keyValueStore = KeyValueStore(context),
         )
+        val latestReadingStore = LatestReadingStore(context)
+        liveUpdateController = LiveUpdateController(
+            settingsRepository = settingsRepository,
+            latestReadingStore = latestReadingStore,
+            notification = LiveUpdateNotification(context),
+        )
         homeAssistantController = HomeAssistantController(
             appStateProvider = appStateProvider,
             settingsRepository = settingsRepository,
@@ -31,7 +41,9 @@ object ServiceLocator {
         camApsFxController = CamApsFxController(
             appStateProvider = appStateProvider,
             mapNotification = CamApsFxNotificationMapper(context.applicationContext),
+            latestReadingStore = latestReadingStore,
             glucoseWidget = GlucoseWidget(context),
+            liveUpdateController = liveUpdateController,
         )
         camApsFxPackageLocator = CamApsFxPackageLocator(context)
     }
@@ -44,6 +56,7 @@ inline fun <reified T> locate(): T = with(ServiceLocator) {
         HomeAssistantController::class -> homeAssistantController
         CamApsFxController::class -> camApsFxController
         CamApsFxPackageLocator::class -> camApsFxPackageLocator
+        LiveUpdateController::class -> liveUpdateController
         else -> error("")
     } as T
 }
