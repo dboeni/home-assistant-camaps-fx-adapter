@@ -48,4 +48,24 @@
     <string name="trend_falling_slightly">Falling slightly</string>
     <string name="trend_falling">Falling</string>
     <string name="trend_falling_quickly">Falling quickly</string>
+    <string name="settings_widget">Widget</string>
+    <string name="settings_widget_range_color">Color by target range</string>
+    <string name="settings_widget_range_color_description">Colors the value in the widget depending on the target range, to recognize values outside of it at a glance</string>
+    <string name="settings_widget_target_range">Target range</string>
+    <string name="settings_widget_target_range_low">From</string>
+    <string name="settings_widget_target_range_high">To</string>
+    <string name="settings_widget_target_range_invalid">Please enter a lower limit that is below the upper limit</string>
+    <string name="settings_widget_color_below">Below target range</string>
+    <string name="settings_widget_color_below_description">below %1$s</string>
+    <string name="settings_widget_color_in_range">In target range</string>
+    <string name="settings_widget_color_in_range_description">%1$s to %2$s</string>
+    <string name="settings_widget_color_above">Above target range</string>
+    <string name="settings_widget_color_above_description">above %1$s</string>
+    <string name="color_white">White</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Red</string>
 </resources>

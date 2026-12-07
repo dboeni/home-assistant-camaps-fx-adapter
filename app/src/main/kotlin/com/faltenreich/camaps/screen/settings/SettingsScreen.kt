@@ -104,6 +104,26 @@ fun SettingsScreen(
                     onOpenLiveUpdateSettings = { viewModel.openLiveUpdateSettings(context) },
                 )
             }
+
+            Label(text = stringResource(R.string.settings_widget))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_widget_range_color)) },
+                supportingContent = { Text(stringResource(R.string.settings_widget_range_color_description)) },
+                trailingContent = {
+                    Switch(
+                        checked = state.widgetSettings.isRangeColorEnabled,
+                        onCheckedChange = { isChecked -> viewModel.setRangeColorEnabled(isChecked) },
+                    )
+                },
+            )
+            if (state.widgetSettings.isRangeColorEnabled) {
+                RangeColorSettings(
+                    settings = state.widgetSettings,
+                    unit = state.glucoseUnit,
+                    onTargetRangeChange = { targetRange -> viewModel.setTargetRange(targetRange) },
+                    onColorChange = { range, color -> viewModel.setRangeColor(range, color) },
+                )
+            }
         }
     }
 }

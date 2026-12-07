@@ -1,8 +1,14 @@
 package com.faltenreich.camaps.screen.settings
 
+import com.faltenreich.camaps.core.data.GlucoseUnit
+import com.faltenreich.camaps.widget.WidgetSettings
+
 data class SettingsState(
     val isLiveUpdateEnabled: Boolean,
     val liveUpdateStatus: LiveUpdateStatus,
+    val widgetSettings: WidgetSettings,
+    /** Unit of the latest reading, in which the target range is shown and entered */
+    val glucoseUnit: GlucoseUnit,
 ) {
 
     data class LiveUpdateStatus(

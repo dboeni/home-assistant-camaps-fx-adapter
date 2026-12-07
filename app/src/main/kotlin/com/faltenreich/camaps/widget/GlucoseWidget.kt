@@ -27,6 +27,7 @@ class GlucoseWidget(context: Context) {
 
     private val context = context.applicationContext
     private val latestReadingStore = LatestReadingStore(this.context)
+    private val widgetSettingsStore = WidgetSettingsStore(this.context)
 
     fun updateAll() {
         val manager = AppWidgetManager.getInstance(context)
@@ -77,6 +78,8 @@ class GlucoseWidget(context: Context) {
 
         val reading = latestReadingStore.get() ?: run {
             views.setTextViewText(R.id.widget_value, context.getString(R.string.widget_no_data))
+            // The launcher may reapply the update to the existing views, so a previous color has to be reset
+            views.setTextColor(R.id.widget_value, WidgetSettings.DEFAULT_COLOR.argb)
             views.setViewVisibility(R.id.widget_trend, View.GONE)
             views.setTextViewText(R.id.widget_unit, "")
             views.setTextViewText(R.id.widget_time, context.getString(R.string.cam_aps_fx))
@@ -84,6 +87,7 @@ class GlucoseWidget(context: Context) {
         }
 
         views.setTextViewText(R.id.widget_value, reading.formattedValue)
+        views.setTextColor(R.id.widget_value, widgetSettingsStore.get().getValueColor(reading).argb)
         val trend = reading.trend
         if (trend != null) {
             val bitmap = renderWithShadow(trend.drawableRes)

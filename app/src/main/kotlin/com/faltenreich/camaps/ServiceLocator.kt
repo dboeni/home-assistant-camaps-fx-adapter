@@ -11,6 +11,7 @@ import com.faltenreich.camaps.service.homeassistant.HomeAssistantController
 import com.faltenreich.camaps.service.liveupdate.LiveUpdateController
 import com.faltenreich.camaps.service.liveupdate.LiveUpdateNotification
 import com.faltenreich.camaps.widget.GlucoseWidget
+import com.faltenreich.camaps.widget.WidgetSettingsStore
 
 object ServiceLocator {
 
@@ -20,6 +21,9 @@ object ServiceLocator {
     lateinit var camApsFxController: CamApsFxController
     lateinit var camApsFxPackageLocator: CamApsFxPackageLocator
     lateinit var liveUpdateController: LiveUpdateController
+    lateinit var latestReadingStore: LatestReadingStore
+    lateinit var glucoseWidget: GlucoseWidget
+    lateinit var widgetSettingsStore: WidgetSettingsStore
 
     fun setup(context: Context) {
         if (::appStateProvider.isInitialized) { return }
@@ -28,7 +32,9 @@ object ServiceLocator {
         settingsRepository = SettingsRepository(
             keyValueStore = KeyValueStore(context),
         )
-        val latestReadingStore = LatestReadingStore(context)
+        latestReadingStore = LatestReadingStore(context)
+        glucoseWidget = GlucoseWidget(context)
+        widgetSettingsStore = WidgetSettingsStore(context)
         liveUpdateController = LiveUpdateController(
             settingsRepository = settingsRepository,
             latestReadingStore = latestReadingStore,
@@ -42,7 +48,7 @@ object ServiceLocator {
             appStateProvider = appStateProvider,
             mapNotification = CamApsFxNotificationMapper(context.applicationContext),
             latestReadingStore = latestReadingStore,
-            glucoseWidget = GlucoseWidget(context),
+            glucoseWidget = glucoseWidget,
             liveUpdateController = liveUpdateController,
         )
         camApsFxPackageLocator = CamApsFxPackageLocator(context)
@@ -57,6 +63,9 @@ inline fun <reified T> locate(): T = with(ServiceLocator) {
         CamApsFxController::class -> camApsFxController
         CamApsFxPackageLocator::class -> camApsFxPackageLocator
         LiveUpdateController::class -> liveUpdateController
+        LatestReadingStore::class -> latestReadingStore
+        GlucoseWidget::class -> glucoseWidget
+        WidgetSettingsStore::class -> widgetSettingsStore
         else -> error("")
     } as T
 }

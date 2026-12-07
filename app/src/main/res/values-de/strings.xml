@@ -23,4 +23,24 @@
     <string name="trend_falling_slightly">Fällt leicht</string>
     <string name="trend_falling">Fällt</string>
     <string name="trend_falling_quickly">Fällt schnell</string>
+    <string name="settings_widget">Widget</string>
+    <string name="settings_widget_range_color">Wert nach Zielbereich einfärben</string>
+    <string name="settings_widget_range_color_description">Färbt den Wert im Widget je nach Zielbereich ein, um Werte außerhalb auf einen Blick zu erkennen</string>
+    <string name="settings_widget_target_range">Zielbereich</string>
+    <string name="settings_widget_target_range_low">Von</string>
+    <string name="settings_widget_target_range_high">Bis</string>
+    <string name="settings_widget_target_range_invalid">Bitte eine Untergrenze eingeben, die kleiner als die Obergrenze ist</string>
+    <string name="settings_widget_color_below">Unter dem Zielbereich</string>
+    <string name="settings_widget_color_below_description">unter %1$s</string>
+    <string name="settings_widget_color_in_range">Im Zielbereich</string>
+    <string name="settings_widget_color_in_range_description">%1$s bis %2$s</string>
+    <string name="settings_widget_color_above">Über dem Zielbereich</string>
+    <string name="settings_widget_color_above_description">über %1$s</string>
+    <string name="color_white">Weiß</string>
+    <string name="color_green">Grün</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_purple">Violett</string>
+    <string name="color_yellow">Gelb</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Rot</string>
 </resources>
